@@ -7,34 +7,18 @@ In the declared parameters user has to select:
 * Topic Id
 * Influencer Tag
 
-The script is by default looking to all topics within the selected programme. It allows you though to limit your search to one or more topics, or one or more topic tags. To do that you have to change the way the parameter is declared in the first lines of code as below:
- 
-5. To select a single topic (e.g. Languages/ Tools - Microsoft)
+The script counts the tweets posted by one or more influencer tags on one or more topic ids within the selected programme. 
+
+5. To select a list of topicids, separate them by comma as below:
 
  ```
- DECLARE @Topics NVARCHAR(MAX)='Languages/ Tools - Microsoft'
- DECLARE @TopicTags NVARCHAR(MAX)=null
+ DECLARE @TOPICID NVARCHAR(MAX)='26167, 26168'
  ```
 
-1. To select more than one topics (e.g. Languages/ Tools - Microsoft, Game Development - Microsoft)
+1. To select more than one influencer tags (e.g. Analyst, Journalist) separate them by comma as below:
 
  ```
- DECLARE @Topics NVARCHAR(MAX)='Languages/ Tools - Microsoft, Game Development - Microsoft'
- DECLARE @TopicTags NVARCHAR(MAX)=null
- ```
-
-1. To select a single topic tag (e.g. Microsoft)
-
- ```
- DECLARE @Topics NVARCHAR(MAX)=null
- DECLARE @TopicTags NVARCHAR(MAX)='Microsoft'
- ```
-
-1. To select more than one topic tags (e.g. Microsoft, Competitor)
-
- ```
- DECLARE @Topics NVARCHAR(MAX)=null
- DECLARE @TopicTags NVARCHAR(MAX)='Microsoft, Competitor'
+ DECLARE @INFLUENCERTAG NVARCHAR(MAX) = 'ANALYST, JOURNALIST'
  ```
 
 ### Code:
@@ -42,7 +26,7 @@ The script is by default looking to all topics within the selected programme. It
 DECLARE @STARTDATE DATETIME = '2017-01-01 00:00:00'
 DECLARE @ENDDATE DATETIME = '2017-01-02 00:00:00'
 DECLARE @PROGRAMMEID INT = 539
-DECLARE @TOPICID INT = 26167
+DECLARE @TOPICID NVARCHAR(MAX) = '26167'
 DECLARE @INFLUENCERTAG NVARCHAR(MAX) = 'ANALYST'
 
 SELECT COUNT(PT.ID) FROM 
@@ -52,7 +36,7 @@ INNER JOIN IRM_DOMAIN.DBO.INFLUENCERTWITTERACCOUNTS ITA WITH (NOLOCK) ON ITA.ID=
 INNER JOIN IRM_DOMAIN.DBO.TAGGEDINFLUENCERS TI WITH (NOLOCK) ON TI.INFLUENCERID=ITA.INFLUENCER_ID
 INNER JOIN IRM_DOMAIN.DBO.INFLUENCERTAGS IT WITH (NOLOCK) ON IT.ID=TI.INFLUENCERTAGID
 WHERE PT.PROGRAMMEID = @PROGRAMMEID
-AND PTQM.QUERYDEFINITIONID = @TOPICID
-AND IT.NAME = @INFLUENCERTAG
-AND ((PT.CREATEDAT >= @STARTDATE AND PT.CREATEDAT <= @ENDDATE) )
+AND PTQM.QUERYDEFINITIONID = (SELECT [int] FROM dbo.StringToTableOfInts(@TOPICID,','))
+AND IT.NAME = ( SELECT LTRIM(RTRIM( [STRING])) FROM DBO.STRINGTOTABLEOFSTRINGS( @INFLUENCERTAG, ',') )
+AND ((PT.TWEETID >= @STARTDATE AND PT.TWEETID <= @ENDDATE) )
 ```
